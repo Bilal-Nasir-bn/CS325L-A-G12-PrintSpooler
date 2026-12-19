@@ -6,6 +6,7 @@
 #include "x86.h"
 #include "proc.h"
 #include "spinlock.h"
+#include "printstat.h"
 
 struct {
   struct spinlock lock;
@@ -88,6 +89,7 @@ allocproc(void)
 found:
   p->state = EMBRYO;
   p->pid = nextpid++;
+  p->consolebytes = 0;
 
   release(&ptable.lock);
 
@@ -531,4 +533,24 @@ procdump(void)
     }
     cprintf("\n");
   }
+}
+
+// Fills st with the console statistics of the process with this pid.
+// Returns 0, or -1 if there is no such process.
+int
+getprintstat(int pid, struct printstat *st)
+{
+  struct proc *p;
+
+  acquire(&ptable.lock);
+  for(p = ptable.proc; p < &ptable.proc[NPROC]; p++){
+    if(p->state != UNUSED && p->pid == pid){
+      st->pid = p->pid;
+      st->bytes = p->consolebytes;
+      release(&ptable.lock);
+      return 0;
+    }
+  }
+  release(&ptable.lock);
+  return -1;
 }

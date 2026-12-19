@@ -6,6 +6,7 @@
 #include "memlayout.h"
 #include "mmu.h"
 #include "proc.h"
+#include "printstat.h"
 
 int
 sys_fork(void)
@@ -88,4 +89,20 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+// System call 23: returns how many bytes a process wrote to the console.
+// The result goes from kernel memory to user memory with copyout().
+int
+sys_getprintstat(void)
+{
+  int pid;
+  char *useraddr;
+  struct printstat st;
+
+  if(argint(0, &pid) < 0 || argptr(1, &useraddr, sizeof(st)) < 0)
+    return -1;
+  if(getprintstat(pid, &st) < 0)
+    return -1;
+  return copyout(myproc()->pgdir, (uint)useraddr, &st, sizeof(st));
 }

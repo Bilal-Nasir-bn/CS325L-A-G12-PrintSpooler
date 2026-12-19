@@ -279,6 +279,7 @@ consolewrite(struct inode *ip, char *buf, int n)
   acquire(&cons.lock);
   for(i = 0; i < n; i++)
     consputc(buf[i] & 0xff);
+  myproc()->consolebytes += n;   // statistics for getprintstat()
   release(&cons.lock);
   ilock(ip);
 
